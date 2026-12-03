@@ -278,7 +278,7 @@ const DEPTH={
   ],
   faqs:[
    [`Does key order count as a difference?`,`No. Objects are compared by key and value; arrays are compared by position.`],
-   [`Does the compare ignore array order?`,`No. Array items are compared by index, so reordering an array is reported as a change.`]
+   [`Is a missing property the same as null?`,`No. A missing property has no value at that path; an explicit null is a present JSON value. The report keeps those states separate.`]
   ]
  },
  'number-base-converter':{
@@ -334,12 +334,12 @@ const FAQ_EXTRA={
   [`Can I paste the output into any CMS?`,`The result is an HTML fragment. A CMS may sanitize, rewrite or reject parts of it, so preview the fragment in that system before publishing.`]
  ],
  'jwt-decoder':[
-  [`How are exp, iat and nbf interpreted?`,`As NumericDate values in seconds. The decoder shows the corresponding UTC time and compares it with the current time, but it does not verify the signature that would make those claims trustworthy.`],
+  [`How are exp, iat and nbf interpreted?`,`As NumericDate values in seconds. The decoder shows the corresponding UTC time but does not compare it with the current time or verify the signature. The timestamp alone does not establish that a token is valid or trusted.`],
   [`Does it support encrypted JWE tokens?`,`No. It decodes three-part JWS-style tokens only; a five-part encrypted token is rejected rather than partially parsed.`]
  ]
 };
 
-const PRIVACY_TAIL=` Input stays in browser memory until you reset or leave the page. Copy and download run only when you choose them. No tool input is sent to a processing service. Website pages and scripts still make ordinary hosting requests; the <a href="/privacy-policy/">privacy policy</a> separates those from tool processing.`;
+const PRIVACY_TAIL=` For hosting and advertising data, see the <a href="/privacy-policy/">privacy policy</a>.`;
 
 export function applyEditorialDepth(content){
  for(const [slug,c] of Object.entries(content)){
