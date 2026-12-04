@@ -50,5 +50,40 @@ export const guideFaqs={
  'color-contrast-method':[
   ['Does one passing color pair make a page accessible?','No. The ratio addresses a specific text and background combination. Focus indicators, non-text controls, labels, keyboard use, zoom and other accessibility requirements need separate review.'],
   ['Why can a displayed 4.50 ratio still fail?','The display rounds for readability, while the pass decision uses the unrounded ratio. A value slightly below 4.5 can therefore display as 4.50 and still fail that threshold.']
+ ],
+ 'csv-merge-versus-join':[
+  ['Does CSV Merge match rows by a shared ID?','No. It appends records when the headers and their order match. A relational join that matches IDs requires a separate operation and explicit rules for missing or repeated keys.'],
+  ['Can I merge files with the same columns in a different order?','Align their columns first with CSV Column Editor. Merge requires the same header order so values remain under the intended names.'],
+  ['Does merging remove duplicate records?','No. It appends rows and preserves duplicates. Decide separately whether a whole-row or key-based deduplication rule is appropriate.']
+ ],
+ 'spreadsheet-safe-csv-export':[
+  ['Does CSV quoting stop a spreadsheet from evaluating a formula-like cell?','Not reliably. Quoting protects CSV structure; spreadsheet formula interpretation is a separate behavior. Use the tool’s spreadsheet-safe option when opening untrusted output in a spreadsheet, then test the destination.'],
+  ['Will the safety prefix work in every spreadsheet?','It reduces risk in common workflows but is not a universal guarantee. Import behavior varies; review the displayed value and preserve the original source.'],
+  ['Should I use safe export for a machine-to-machine feed?','Only if the receiver expects the prefixed text. The prefix changes the cell value, so use raw export when a trusted parser requires the original exact value.']
+ ],
+ 'compare-json-api-responses':[
+  ['Does JSON Compare ignore object key order?','Yes. It compares parsed object structure without treating a different object-key order as a meaningful change. Array order remains significant.'],
+  ['Are a missing field and a null field the same?','No. A missing member is absent; a null member is present with a null value. API clients may treat those cases differently.'],
+  ['Does a successful comparison prove an API response is valid?','No. It compares supplied JSON documents. Use the API schema and service rules to validate required fields, authorization and business meaning.']
+ ],
+ 'json-yaml-scalar-types':[
+  ['Will converting YAML validate my application configuration?',"No. It checks and converts supported data representations. The receiving application's schema or validator must check required fields and expected types."],
+  ['Why quote an identifier such as 001204?','An identifier is usually text, not a quantity. If parsed as a number, leading zeros can be lost. Keep it quoted when the schema expects a string.'],
+  ['Are all YAML parsers guaranteed to interpret plain values the same way?',"No. Scalar resolution and supported features can vary by specification version and parser. Review the converter's documented rules and verify the result in the actual consumer."]
+ ],
+ 'decode-jwt-claims-safely':[
+  ['Does decoding prove who issued a JWT?','No. Header and payload decoding only displays encoded data. A trusted verifier must validate the signature, issuer, audience, time rules and application authorization.'],
+  ['Are JWT payloads encrypted?','Not necessarily. A typical signed three-part JWT is readable by anyone who has it. Base64URL is an encoding, not encryption.'],
+  ['Should I paste a production token into a debugging tool?','Avoid it. A token can act as a bearer credential. Use an invented or approved test token and omit signatures and personal claims from shared reports.']
+ ],
+ 'test-regex-without-surprises':[
+  ['Does a match position count visible characters?','The JavaScript engine reports UTF-16 code-unit indexes. Some emoji use two code units, so the index may differ from a grapheme or code-point count.'],
+  ['Can the tester prove that a regex is safe in production?','No. It runs patterns in a worker with a time limit, but other runtimes and input limits differ. Test in the destination environment and prefer simpler patterns.'],
+  ['Why does the pattern match part of an invalid value?','Without appropriate anchors, a regex may find a valid substring. Define whether the whole input or any substring should match, then test negative examples.']
+ ],
+ 'unix-time-seconds-milliseconds-zones':[
+  ['How can I tell whether a timestamp is seconds or milliseconds?','Check the API contract or field documentation; do not rely only on digit count. Seconds and milliseconds differ by a factor of 1,000.'],
+  ['Does a timestamp without a time zone identify one instant?','No. A local date and time without an offset or zone is ambiguous. Use UTC or include an explicit offset when exchanging an instant.'],
+  ['Does the converter verify that a server clock was correct?','No. It converts the supplied value and unit. It cannot establish whether the source clock or event record was accurate.']
  ]
 };
