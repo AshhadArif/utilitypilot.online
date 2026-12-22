@@ -8,7 +8,7 @@
     "build:release": "node scripts/build.mjs --release",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/processors.test.mjs tests/prelaunch.test.mjs tests/new-tools.test.mjs tests/expansion.test.mjs tests/adsense.test.mjs",
+    "test": "node --test tests/processors.test.mjs tests/prelaunch.test.mjs tests/new-tools.test.mjs tests/expansion.test.mjs tests/adsense.test.mjs tests/part15.test.mjs tests/part16.test.mjs tests/part17.test.mjs tests/deployment-privacy.test.mjs",
     "test:browser": "node tests/browser.mjs",
     "audit:site": "node scripts/audit.mjs",
     "check": "npm run test && npm run build && npm run audit:site",

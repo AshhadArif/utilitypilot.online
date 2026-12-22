@@ -11,10 +11,10 @@ const VERIFICATION={
  'json-to-csv':`JSON to CSV was checked with nested objects, arrays kept inside one cell, dot-path collisions, missing and null fields, column reordering and identifiers with leading zeros.`,
  'csv-to-json':`CSV to JSON was checked with quoted delimiters, embedded newlines, duplicate and blank headers, typed versus string values and numeric identifiers that must not be rounded.`,
  'csv-viewer':`CSV Viewer was checked with quoted separators, multiline fields, BOM-prefixed files, inconsistent record widths, delimiter choices and previews that must not truncate an export.`,
- 'csv-deduplicate':`CSV Deduplicate was checked with whole-row and key-column modes, tuple keys containing the delimiter, case and whitespace differences, first or last retention and large files.`,
+ 'csv-deduplicate':`CSV Deduplicate was checked with whole-row, header-name and positional key modes, composite keys containing the delimiter, case and whitespace differences, first or last retention and large files.`,
  'csv-column-editor':`CSV Column Editor was checked with keep, rename and reorder operations, duplicate header names, every-column-removed guards, delimiter preservation and multi-row data.`,
  'delimiter-converter':`Delimiter Converter was checked with fields containing the target delimiter, doubled quotes, embedded line breaks, CRLF output, a UTF-8 BOM and quote-every-field mode.`,
- 'csv-merge':`CSV Merge was checked with different header orders, mismatched column sets, BOM-prefixed files, delimiter changes and inputs near the record ceiling. A structural mismatch is refused rather than guessed.`,
+ 'csv-merge':`Append CSV Files was checked with compatible files, different header orders, mismatched column sets, BOM-prefixed files, delimiter choices and inputs near the record ceiling. A structural mismatch is refused rather than guessed.`,
  'csv-split':`CSV Split was checked with quoted newlines, repeated headers, one-record parts, exact multiples of the part size and files near the 50,000-record limit.`,
  'image-resizer':`Image Resizer was checked with fit, stretch and percentage modes, locked and unlocked aspect ratios, upscaling disabled, one-pixel images and outputs near the 16-megapixel limit.`,
  'image-compressor':`Image Compressor was checked with unreachable byte targets, transparent PNGs, JPEG and WebP quality searches, optional dimension reduction and honest reporting of the smallest tested result.`,
@@ -60,7 +60,7 @@ const PRIVACY={
  'csv-deduplicate':`CSV Deduplicate compares rows in the page; key columns and retained records stay on the device.`,
  'csv-column-editor':`CSV Column Editor rewrites headers and column order locally; the table is not uploaded.`,
  'delimiter-converter':`Delimiter conversion parses and re-serializes the table in the page; the file is not sent to a conversion service.`,
- 'csv-merge':`CSV Merge combines the selected files in page memory; neither file is uploaded to a merge service.`,
+ 'csv-merge':`Append CSV Files combines the selected files in page memory; the files are not uploaded to an append service.`,
  'csv-split':`CSV Split divides the table locally and creates parts only when you download them; the source file is not uploaded.`,
  'image-resizer':`Image Resizer decodes the selected image into an in-page canvas; the original and resized copies are not uploaded.`,
  'image-compressor':`Image Compressor re-encodes the selected image on the device; the image never goes to a compression server.`,
@@ -77,235 +77,190 @@ const PRIVACY={
  'contrast-checker':`Colour Contrast Checker computes the ratio locally; the foreground and background values are not uploaded.`,
  'base64':`Base64 encodes or decodes in the page; the text or bytes are not sent to an encoding API.`,
  'html-entities':`HTML Entity Encoder / Decoder transforms the pasted text locally; the markup is not uploaded or rendered as active HTML.`,
- 'json-viewer':`JSON Viewer parses the document in the page; the JSON tree is not uploaded or stored.`,
- 'json-compare':`JSON Compare evaluates both documents locally; neither JSON value is sent to a comparison service.`,
- 'regex-tester':`Regex Tester runs the pattern in an in-page worker; the pattern and sample text are not uploaded.`,
- 'jwt-decoder':`JWT Decoder splits and decodes the token in the page; the token is not sent to a verification API and is not stored.`,
+ 'json-viewer':`JSON Viewer parses the document in your browser; the JSON tree is not uploaded or stored.`,
+ 'json-compare':`JSON Compare evaluates both documents locally in your browser; neither JSON value is sent to a comparison service.`,
+ 'regex-tester':`Regex Tester runs the pattern in a worker in your browser; the pattern and sample text are not uploaded.`,
+ 'jwt-decoder':`JWT Decoder splits and decodes the token in your browser; the token is not sent to a verification API and is not stored.`,
  'uuid-generator':`UUID Generator uses the browser Web Crypto API locally; generated identifiers are never sent to a server.`,
- 'hash-generator':`SHA Hash Generator computes the digest in the page with Web Crypto; the hashed text is not uploaded.`,
- 'unix-timestamp':`Unix Timestamp Converter performs date arithmetic locally; the timestamp and resulting date are not sent anywhere.`,
- 'number-base-converter':`Number Base Converter converts the integer in page memory; the value is not uploaded to a calculation service.`,
+ 'hash-generator':`SHA Hash Generator computes the digest in your browser with Web Crypto; the hashed text is not uploaded.`,
+ 'unix-timestamp':`Unix Timestamp Converter performs date arithmetic in your browser; the timestamp and resulting date are not sent anywhere.`,
+ 'number-base-converter':`Number Base Converter converts the integer locally in your browser; the value is not uploaded to a calculation service.`,
  'json-yaml-converter':`JSON / YAML Converter parses and serializes locally; the document is not uploaded to a conversion API.`,
  'unicode-converter':`Unicode Converter transforms escapes and code points in the page; the text is not sent to a lookup service.`,
  'markdown-to-html':`Markdown to HTML renders the source in the page with raw HTML escaped; the document is not uploaded or executed.`
 };
 
 const DEPTH={
- 'csv-merge':{
+ 'text-cleaner':{
+  sections:[],
+  faqs:[
+   [`How do I remove extra spaces from copied text?`,`The default options trim line edges and collapse repeated ordinary spaces, and replace non-breaking spaces. Enable Replace tabs with spaces only when tabs are not meaningful columns, then review the change counts. Single spaces between words are kept.`],
+   [`How do I remove blank lines from a list?`,`There is no dedicated delete-all-blank-lines switch. Collapse extra blank lines keeps one separator; to remove every empty entry from a list, follow up with Find and Replace using two actual line breaks as Find and one as Replace.`],
+   [`Can I remove all line breaks?`,`Yes, choose Join all lines under Line breaks. Every run of line breaks becomes one space, so use it only when one continuous block is wanted, not for addresses, code or one-item-per-line lists.`]
+  ]
+ },
+ 'compare-lists':{
   sections:[
-   {id:'merge-requirements',title:'What merge requires from each file',html:`<p>Merge appends records; it does not match rows by a shared ID. Both inputs must use the same delimiter and be readable under the selected header rule. Column order and header names must agree, because the output has one header row and one column order. A file with an extra, missing or renamed column is a structural mismatch and should be aligned first with <a href="/tools/data/csv-column-editor/">CSV Column Editor</a>.</p><p>Leading byte-order marks, quoted newlines and blank records are handled by the parser, but they can still hide a mismatch from a quick visual check. Inspect both files with <a href="/tools/data/csv-viewer/">CSV Viewer</a> before merging, especially when one export came from Excel and the other from a database.</p>`},
-   {id:'merge-checklist',title:'A safe merge checklist',html:`<ol><li>Open each file and confirm the delimiter and header setting.</li><li>Compare header names and their order.</li><li>Merge a small sample first.</li><li>Re-open the result and check the first and last record from each source.</li><li>Deduplicate only if duplicate rows are genuinely unwanted; identical IDs can represent different events.</li></ol><p>Merge is not a database join. If you need to attach columns by a key, join on the key inside a database or spreadsheet, then inspect the result for unmatched and duplicated keys. The record ceiling and 5 MiB input limit apply to each file.</p>`}
+   {id:'excel-google-sheets',title:'Compare two lists in Excel or Google Sheets',html:`<p>To compare two columns with this page, select the first column in your spreadsheet, copy it without the header, and paste it into Input A. Copy the second column into Input B the same way. One cell per line is required: if a value contains a line break or comma-separated items share a line, fix the source first. The tool compares membership, not row position.</p><p>Choose Shared to find common items, Only in A or Only in B to find missing entries, or Union to combine unique values. Decide which column is the reference before interpreting a difference. For a row-by-row review, keep the data in the spreadsheet or inspect a CSV export with <a href="/tools/data/csv-viewer/">CSV Viewer</a>; this page does not read workbook ranges or formulas.</p><p>Spreadsheets also offer lookup and count formulas for in-sheet comparisons. Those formulas evaluate cell ranges and can differ on case, wildcards and error handling. For a quick, transparent check of two pasted columns with explicit matching rules, use the inputs above and review the duplicate counts.</p>`}
   ],
   faqs:[
-   [`Does merge match rows by ID?`,`No. Records are appended in file order. Shared IDs do not cause matching or replacement, and duplicate IDs remain unless you deduplicate afterwards.`],
-   [`What should I do if the headers differ?`,`Rename, remove or reorder columns first with CSV Column Editor so both files have the same header row and column order, then merge again.`]
+   [`How do I find common items in two lists?`,`Paste both lists one item per line and choose Shared as the result. It contains unique entries that occur in both lists. Matching ignores case and surrounding spaces only when you enable those options, and duplicate totals show repeated entries.`]
+  ]
+ },
+ 'text-diff':{
+  sections:[
+   {id:'text-files-versions',title:'How to compare two text files or document versions',html:`<p>This diff checker compares text you paste; it does not open saved files directly. To compare two <code>.txt</code> files, open each in a plain-text editor, copy the earlier version into Input A and the later version into Input B, then choose Lines for whole-line changes or Words for smaller edits inside a sentence. A file with unsaved changes is not the version being compared, so save or copy carefully first.</p><p>For a revision, keep the earlier copy in A and the revised copy in B so additions and removals read in the expected direction. Leave Normalize spaces and line endings off when comparing configuration or source text where indentation matters. If a paste has accidental repeated spaces, clean a copy with <a href="/tools/text/text-cleaner/">Text Cleaner</a> first, then compare and remember that those cleanup differences are part of the report. Use <a href="/tools/text/word-counter/">Word Counter</a> afterward to check the final length, and use <a href="/tools/data/json-compare/">JSON Compare</a> when you need structural JSON changes rather than raw lines.</p>`}
+  ],
+  faqs:[
+   [`How do I compare two text files?`,`Open each plain-text file in an editor, copy its contents, and paste one into Input A and the other into Input B. Choose Lines or Words and compare. The tool does not open files directly or preserve rich formatting from Word or PDF files.`],
+   [`Can I compare two versions of a document?`,`Yes. Put the earlier version in A and the revised version in B, then use Words for small wording edits or Lines for structural changes. The report shows textual differences; it does not review comments, track changes, formatting or writing quality.`]
+  ]
+ },
+ 'image-inspector':{
+  sections:[
+   {id:'social-media-ratios',title:'Image dimensions and aspect ratios for social media',html:`<p>Aspect ratio is the relationship between width and height, not the file size. Common crops include 1:1 square posts, 4:5 portrait feed images, 9:16 vertical stories or short videos and 16:9 landscape video. A 1080 × 1080 image is 1:1; a 1080 × 1350 image is 4:5; a 1080 × 1920 image is 9:16. The inspector reduces the ratio automatically, so you can confirm whether a source already matches the frame before cropping or resizing.</p><p>Platforms change exact upload limits and may crop or compress files on their side. Treat the ratios above as orientation examples and check the destination's current requirements for pixels, bytes and accepted format. Use <a href="/tools/image/image-cropper/">Image Cropper</a> to remove edges or <a href="/tools/image/image-resizer/">Image Resizer</a> to change dimensions; then <a href="/tools/image/image-compressor/">Image Compressor</a> if the file is still over a byte limit. Inspect the exported download again because every edit can change dimensions, bytes, format or transparency.</p>`}
+  ],
+ },
+ 'json-formatter':{
+  sections:[],
+  faqs:[
+   [`How do I format JSON online?`,`Paste the JSON or choose a file, select two-space, four-space or minified output and select Format & validate. If it parses, copy or download the result. Processing stays in your browser and large number tokens are not rounded.`],
+   [`What does pretty print mean in JSON?`,`Pretty print adds indentation and line breaks to make nested objects and arrays easier to read. It changes structural whitespace, not string contents, numbers, booleans, null or object key order.`],
+   [`Does formatting change large numbers or key order?`,`No. The parser retains raw number and string tokens and displays object members in their original order, so a large integer is not converted to a floating-point value just for indentation.`]
+  ]
+ },
+ 'json-to-csv':{
+  sections:[],
+  faqs:[
+   [`How do I convert JSON to CSV?`,`Paste a nonempty JSON array of objects or choose its file, choose whether to flatten nested objects, delimiter and any column positions, then select Convert to CSV. Review the preview and download the file. It runs locally in your browser.`]
+  ]
+ },
+ 'csv-merge':{
+  sections:[],
+  faqs:[
+   [`Does appending match rows by ID?`,`No. Records are stacked in file order. Shared IDs do not cause matching or replacement, and duplicate IDs remain unless you deduplicate afterwards.`],
+   [`What should I do if the headers differ?`,`Rename, remove or reorder columns first with CSV Column Editor so every file has the same header row and column order, then append again. A mismatch produces an error naming the file and no output.`]
   ]
  },
  'image-color-picker':{
-  sections:[
-   {id:'sampling-modes',title:'Pixel sample or square average',html:`<p>Single-pixel sampling is best for flat interface colours, icons and solid backgrounds. Square averaging is better for photographs, gradients and anti-aliased text, where one pixel may sit on a transition edge. The square extends right and down from the chosen coordinate, so an edge sample can include pixels outside the visible subject.</p><p>Alpha is included in the average. A transparent screenshot region can therefore produce a colour that looks different from the composited page. If the image will be placed on a known background, composite it first or sample an opaque area.</p>`},
-   {id:'brand-colour',title:'Why a sampled colour may not match the brand',html:`<p>A raster image has already passed through encoding, resizing, colour management and possibly a screenshot pipeline. JPEG compression shifts edge pixels; anti-aliasing blends text into the background; a display profile may map the same values differently. Sampling cannot recover an official brand value from a lossy copy.</p><p>Use the design system HEX or CMYK value when it is available. Sample when you only have a screenshot or a photograph, and record the coordinates and sample size so the result can be reproduced. For contrast work, feed the sampled value into <a href="/tools/web/contrast-checker/">Color Contrast Checker</a> only after deciding the actual text and background colours.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Does square sampling find the dominant colour?`,`No. It calculates an arithmetic average of the selected pixels, including alpha. Dominant-colour or palette extraction is a different operation.`],
    [`Why is the sampled HEX different from my design app?`,`Compression, anti-aliasing, colour profiles and different coordinates can all shift the value. Compare the exact pixel rather than a nearby edge.`]
   ]
  },
  'image-resizer':{
-  sections:[
-   {id:'resize-modes',title:'Fit, stretch and percentage modes',html:`<p>Fit preserves the source aspect ratio and places the image inside the target box; one dimension may be smaller than requested. Stretch uses both numbers exactly and can distort the image. Percentage scales from the current dimensions and is useful when you do not know the final pixel size. Locking the aspect ratio ties the second field to the first; unlocking it allows independent values.</p><p>Upscaling is opt-in. If it stays disabled, a request larger than the source is rejected or reported instead of silently inventing pixels. Output dimensions are whole pixels, so a percentage or ratio can round by one pixel.</p>`},
-   {id:'dimension-not-bytes',title:'Dimension limits are not byte limits',html:`<p>An upload form may enforce width, height, file size or all three. Resizing changes pixel dimensions; it does not guarantee a smaller file. A large photograph resized to the same dimensions can still exceed a byte cap, and a PNG may grow after resizing. Use <a href="/tools/image/image-inspector/">Image Inspector</a> to identify the binding limit, resize for dimensions, then use <a href="/tools/image/image-compressor/">Image Compressor</a> for a byte target.</p><p>Keep the original. Re-encoding an already compressed JPEG adds another lossy generation, so repeated resizing is not a substitute for one careful export.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Does resizing reduce the file size?`,`Not reliably. It changes dimensions, and the encoder decides the bytes. Use the compressor for a specific KB target.`],
    [`Why did fit mode produce a smaller image than I asked for?`,`Fit preserves the aspect ratio inside the requested box, so the limiting dimension is reached first.`]
   ]
  },
- 'csv-viewer':{
-  sections:[
-   {id:'preview-scope',title:'What the preview shows',html:`<p>The table preview shows the first 50 data records so the page stays responsive; the record count and the download include every accepted row. All rows must have the same number of fields. A quoted delimiter or newline is part of the field, not a new record. Malformed quoting or inconsistent widths stop the parse and report an error instead of guessing a repair.</p><p>The viewer reports structure, not meaning. It does not decide whether a postal code, date or email address is valid, and it does not convert numeric strings into spreadsheet numbers. That is deliberate: identifiers with leading zeros stay intact.</p>`},
-   {id:'one-column',title:'When a CSV appears as one column',html:`<p>Check the delimiter first. A semicolon export opened with comma mode gives one wide column. Next check quoting: an unescaped quote can swallow the rest of the file. A UTF-8 BOM is an encoding marker and may appear as part of the first header in some tools. CRLF line endings are supported, but mixing line-ending styles can produce blank-looking records.</p><p>If the structure is wrong, fix the source or choose the matching delimiter and header setting. The viewer does not edit cells; use <a href="/tools/data/csv-column-editor/">CSV Column Editor</a> for schema changes or a spreadsheet for value edits.</p>`}
-  ],
-  faqs:[
-   [`Does the 50-record preview limit my download?`,`No. Only the on-screen preview is limited; exports contain all accepted records within the stated limits.`],
-   [`Can I fix a bad cell in the viewer?`,`No. The viewer reports structure and values but does not edit them. Use a column editor or spreadsheet.`]
-  ]
- },
  'image-cropper':{
-  sections:[
-   {id:'crop-coordinates',title:'How crop coordinates are applied',html:`<p>Crop coordinates refer to the decoded image after EXIF orientation is applied, so a phone photo displays and crops in its intended direction. The selection copies the rectangle without resampling; output dimensions equal the chosen width and height. Drag on the preview for a rough selection, then enter exact left, top, width and height.</p><p>Fixed-ratio mode derives one dimension from the other and rounds to whole pixels. The rectangle must remain inside the source; an out-of-bounds crop is rejected rather than padded. For a one-pixel image, only a one-pixel crop is valid.</p>`},
-   {id:'crop-or-resize',title:'Crop first or resize first?',html:`<p>Crop removes unwanted content; resize changes the number of pixels. If both are needed, crop first to establish the composition, then resize to the destination dimensions. Resizing before cropping can discard detail and make the later selection less precise. Neither operation restores detail that was never captured.</p><p>Use the aspect-ratio presets when a destination requires 1:1, 4:3 or 16:9, then adjust the crop inside that frame. Inspect the exported dimensions and byte size before uploading; a correct crop can still exceed a file-size limit.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Can I crop outside the image?`,`No. The crop must stay inside the decoded image; move the top-left corner or reduce the width and height.`],
    [`Does cropping change the aspect ratio automatically?`,`Only if you choose a ratio preset. A free crop produces the aspect ratio of the rectangle you select.`]
   ]
  },
  'image-converter':{
-  sections:[
-   {id:'format-choice',title:'Choosing PNG, JPEG or WebP',html:`<p>PNG suits screenshots, line art, text and transparency. JPEG suits photographs where a small lossy change is acceptable and transparency is not needed. WebP can carry transparency and often produces smaller files, but some older applications and email clients still reject it. Choose the format the destination accepts, not only the smallest file.</p><p>JPEG has no alpha channel. A transparent PNG converted to JPEG is flattened onto the chosen matte colour; the default is white. If the image will sit on a coloured background, set the matte to match it before conversion or the edges will show a halo.</p>`},
-   {id:'conversion-effects',title:'Why conversion changes size and colour',html:`<p>Each format uses a different encoder. A PNG may become much smaller as JPEG, while a flat PNG converted to WebP may grow. Lossy encoders discard detail; repeated conversions accumulate damage. Colour values can also shift when transparency is composited or when the encoder handles colour profiles differently.</p><p>Convert from the original file each time, not from a previous conversion. Inspect the result with <a href="/tools/image/image-inspector/">Image Inspector</a> when dimensions, format or transparency matter, and use the compressor when the destination enforces a byte limit.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Why did my transparent PNG get a white background in JPEG?`,`JPEG has no alpha channel. The transparent areas are flattened onto the selected matte colour, white by default.`],
    [`Is WebP always smaller than PNG?`,`No. The result depends on the image content and encoder; compare the actual exported bytes.`]
   ]
  },
  'csv-column-editor':{
-  sections:[
-   {id:'schema-values',title:'Schema changes without changing values',html:`<p>Column selection uses the original field positions, not header text or content guesses. Keep or remove a column, rename its header, and move it left or right; every row matching field moves with the header. Output header names must be nonempty and unique. At least one column must remain, because a table with no columns cannot produce a useful CSV.</p><p>Renaming a header does not transform the values underneath it. Changing <code>amount_usd</code> to <code>amount_eur</code> does not convert currency, and changing <code>id</code> to <code>customer_id</code> does not create a new identifier. If the input text changes, reload the column controls before applying another change.</p>`},
-   {id:'destination-schema',title:'Preparing a file for another application',html:`<p>Match the destination expected header names, order and delimiter. A database import or API may require exact names and a fixed order; a spreadsheet is more forgiving but may re-type identifiers on open. Test with a small file before processing a full export, and keep the original so the schema change can be reversed.</p><p>Use the same delimiter as the receiving system and inspect the output header row and a few data rows. Column editing is structural: it does not validate emails, dates, currency or postal codes.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Does renaming a column convert its values?`,`No. Only the header changes. Convert units or formats separately with the appropriate tool or script.`],
    [`Can I remove every column?`,`No. At least one column must remain so the output has a usable schema.`]
   ]
  },
  'url-parser':{
-  sections:[
-   {id:'parse-preserves',title:'What URL parsing preserves',html:`<p>The parser reports the scheme, host, port, path, query and fragment without rewriting the URL through a normalizing serializer. Repeated query keys remain separate pairs, and unrecognized pairs keep their raw encoded spelling and order. Credentials in the authority are flagged and redacted in the report so a password is not copied into a screenshot or ticket.</p><p>Default ports may be omitted by the browser or shown explicitly depending on the input. Percent escapes are decoded only where the selected mode says so. The tool does not fetch the URL, resolve redirects or test whether the destination exists.</p>`},
-   {id:'query-only',title:'Parsing a query string on its own',html:`<p>Query-only mode treats the input as the part after <code>?</code>. Form mode decodes <code>+</code> as a space; URL mode keeps <code>+</code> literal. Use query mode when you copied parameters from a form, a log line or a tracking template, and full-URL mode when you need the host and path as well.</p><p>Repeated keys are common in filters and tags; they are not collapsed into one value. If you need to remove tracking fields, use <a href="/tools/web/url-cleaner/">URL Tracking Parameter Cleaner</a> rather than deleting pairs by hand.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Does the parser decode the URL more than once?`,`No. Apply decoding deliberately; repeated decoding can turn an encoded value into a different string.`],
-   [`Are credentials shown in the result?`,`They are detected and redacted in the report so a password is not exposed in copied output.`]
+   [`How do I extract URL parameters?`,`Open the URL parser in full-URL or query-string mode and read the parameter table. Each name and decoded value is listed in order, repeated keys stay separate, and the fragment is excluded from the query.`]
   ]
  },
  'csv-split':{
-  sections:[
-   {id:'records-not-lines',title:'Splitting records, not physical lines',html:`<p>Split counts data records, not raw newlines. A quoted field can contain line breaks and still belong to one record. The header is repeated in every part when that option is enabled; otherwise only the first part carries it. Each part is generated only when you download it, and record order is preserved.</p><p>The part size is a number of data records, not bytes. A part containing very wide rows can still exceed an upload limit even when the record count looks small. Test one part in the destination before splitting a large export.</p>`},
-   {id:'part-size',title:'Choosing a part size',html:`<p>Start from the destination limit and the average row width. If the limit is in bytes, estimate from a sample and leave headroom for the header and quoting. If the limit is a row count, use that number directly. Keep the original file and a note of the split settings so the parts can be regenerated.</p><p>Reassembling parts requires care: repeated headers must be removed and the order restored. Prefer keeping the original file for archival use rather than joining the parts back together.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Are parts split by file size?`,`No. You choose a number of data records per part; byte size can vary with row width.`],
    [`Does every part include the header?`,`Only when the repeat-header option is enabled.`]
   ]
  },
- 'image-inspector':{
-  sections:[
-   {id:'reported-values',title:'Dimensions, bytes and transparency',html:`<p>The inspector reports the decoded pixel width and height, the encoded file size, the format and whether the image has an alpha channel. Aspect ratio is derived from the actual pixels, not from a filename or a thumbnail. Header checks reject unknown, empty or oversized files before a full decode.</p><p>A file byte size on disk may use decimal kilobytes (1 KB = 1,000 bytes) or binary kibibytes (1 KiB = 1,024 bytes). An upload form that says KB may mean either. Compare the number the tool reports with the form stated unit before deciding that an image is under the limit.</p>`},
-   {id:'inspector-limits',title:'What the inspector cannot tell you',html:`<p>It does not judge visual quality, copyright, metadata privacy or whether the content is appropriate for a destination. It does not verify that a JPEG is undamaged beyond what the decoder can read, and it does not convert or compress. Use it to identify the binding constraint, then edit with the matching tool.</p><p>If the dimensions are within limits but the file is too large, compress. If the bytes are fine but the dimensions are too large, resize. If both are binding, resize first, then compress the resized result.</p>`}
-  ],
-  faqs:[
-   [`Does inspecting an image modify it?`,`No. The tool reads the selected file to report its properties and does not overwrite or upload it.`],
-   [`Why does the byte size differ from my file manager?`,`The file manager may use binary units or show a different rounded value. Compare the exact bytes and the unit the destination requires.`]
-  ]
- },
  'color-converter':{
-  sections:[
-   {id:'notation-differences',title:'HEX, RGB and HSL describe the same colour differently',html:`<p>HEX writes each sRGB channel as a hexadecimal byte. RGB writes the same channels in decimal, and percentages are scaled to that range. HSL re-expresses the colour as hue, saturation and lightness: hue is an angle, saturation is distance from grey, and lightness runs from black through the colour to white. Alpha adds transparency in every notation.</p><p>HSL is convenient when you want to lighten or desaturate a colour, but it is not perceptually uniform. A 10% lightness change on a yellow and on a blue does not look like the same step. HEX and RGB are better when an exact channel value must be reproduced, such as a design token or a CSS variable.</p>`},
-   {id:'rounding-drift',title:'Why a converted value can drift by one step',html:`<p>RGB channels are rounded to whole bytes for HEX output, and HSL is rounded to two decimals. A colour that arrives as fractional HSL can therefore return to a slightly different HEX value after a round trip. Hue also wraps at 360 degrees, so a computed hue below zero is moved into range.</p><p>These conversions are screen sRGB operations. They do not perform CMYK print conversion, colour-profile matching or wide-gamut mapping. For accessibility decisions, take the resulting opaque colours into <a href="/tools/web/contrast-checker/">Color Contrast Checker</a> rather than judging contrast from HSL values.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Does a HEX to HSL round trip always return the same colour?`,`No. Rounding to whole RGB bytes and two-decimal HSL can shift a channel by one step, especially from fractional input.`],
    [`Can I convert CMYK, named colours or wide-gamut spaces?`,`No. The converter accepts sRGB HEX, rgb() and hsl() notation only and rejects other colour spaces.`]
   ]
  },
  'hash-generator':{
-  sections:[
-   {id:'what-a-digest-proves',title:'What a SHA digest proves',html:`<p>A digest is a fixed-length fingerprint of the exact input bytes. Change one character and the output changes unpredictably; the same bytes always produce the same digest. That makes hashes useful for integrity checks: compare the full digest after a download, a copy or a build.</p><p>A digest does not prove who created the bytes. Anyone can compute a SHA-256 value, so a matching hash only shows that two inputs are identical. SHA-256, SHA-384 and SHA-512 differ in output length and internal design; the choice should follow the format or protocol that will verify the value.</p>`},
-   {id:'exact-input-bytes',title:'Hash the bytes you actually intend to hash',html:`<p>Text is encoded as UTF-8 before hashing. A trailing space, a final newline, CRLF instead of LF, or a different Unicode normalization turns the input into different bytes and produces a different digest. When comparing with a published checksum, confirm how the file was transferred and whether the reference was computed over the file or over its text.</p><p>Fast general-purpose hashes are unsuitable for storing passwords; use a dedicated password KDF such as Argon2, scrypt or bcrypt. Use <a href="/tools/web/base64/">Base64</a> when you need a reversible representation rather than a fingerprint.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Can I use SHA-256 to store passwords?`,`No. A fast general-purpose hash is easy to brute-force at scale; use a memory-hard password KDF with a per-user salt.`],
-   [`Why does another tool produce a different digest?`,`Different bytes or a different algorithm. Check line endings, trailing whitespace, encoding and whether both tools used SHA-256, SHA-384 or SHA-512.`]
+   [`Why does another tool produce a different digest?`,`Different bytes or a different algorithm. Check line endings, trailing whitespace, encoding and whether both tools used SHA-256, SHA-384 or SHA-512.`],
+   [`How do I generate a SHA-256 hash online?`,`Paste exact text, choose SHA-256 and select Calculate hash. Copy or download the 64-character hexadecimal digest; nothing is sent to a server and no newline is added for you.`],
+   [`Can this SHA-256 hash generator compute a file checksum?`,`No. It hashes the text in the field after UTF-8 encoding, not the original bytes of a binary file, and pasting text can change line endings or whitespace.`],
+   [`Is a SHA-256 hash calculator the same as encryption?`,`No. Hashing is one-way and produces a fixed-length fingerprint, while encryption is reversible with a key. This tool provides no decryption and uses no secret key.`]
   ]
  },
  'csv-deduplicate':{
-  sections:[
-   {id:'duplicate-key',title:'Decide what makes two records duplicates',html:`<p>Whole-row mode compares every field, so rows that differ in one cell are kept. Key-column mode compares only the selected fields and ignores the rest; a tuple key is the ordered combination of those values. Case, surrounding whitespace and Unicode normalization can be applied before comparing, which changes which rows collide.</p><p>Choose the key from the meaning of the data. For a customer export, an email or customer ID may define a duplicate even when the name or address changed. For an event log, identical values in every column may represent two real events, so deduplication would remove valid records. Inspect the file with <a href="/tools/data/csv-viewer/">CSV Viewer</a> before deleting rows.</p>`},
-   {id:'kept-record',title:'Which record is kept, and what is lost',html:`<p>Keep-first retains the earliest occurrence in file order. Keep-last retains the latest occurrence and restores the original order afterwards. Neither mode merges the other fields: the retained row wins entirely, so a later row with a corrected value can replace an earlier row under keep-last, while keep-first discards that correction.</p><p>Deduplication is destructive. Download the result to a new file and keep the source. If two rows share a key but contain different values, decide which record is authoritative or reconcile the fields with <a href="/tools/data/csv-column-editor/">CSV Column Editor</a> before removing anything.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Does deduplication merge the duplicate rows?`,`No. It keeps one record and drops the others; it does not combine or reconcile their field values.`],
-   [`Why were two similar rows not treated as duplicates?`,`They differ in a compared field, or in case, whitespace or Unicode normalization. Select the right key columns or enable the matching options.`]
+    [`Why were two similar rows not treated as duplicates?`,`They differ in a compared field, including differences in letter case, surrounding whitespace or Unicode normalization. Matching is exact, so select the right key columns or prepare a normalized copy of the source first.`]
   ]
  },
  'unix-timestamp':{
-  sections:[
-   {id:'unit-and-range',title:'Seconds, milliseconds and the supported range',html:`<p>The Unix epoch is 00:00:00 UTC on 1 January 1970. Seconds and milliseconds are the same instant at different scales: a ten-digit value is normally seconds and a thirteen-digit value is normally milliseconds, but the converter uses the unit you select rather than guessing from length. Enter whole numbers only; no separators or exponents.</p><p>Negative values represent instants before the epoch. The supported range is the range of a JavaScript Date, about ±8.64 × 10<sup>15</sup> milliseconds, which is far wider than the 32-bit seconds range associated with the year 2038 problem. Values outside that range are rejected instead of being silently wrapped.</p>`},
-   {id:'utc-not-local',title:'UTC output is not your local clock',html:`<p>The converter reports one instant in UTC and returns epoch values as decimal strings so large integers keep every digit. Whether that instant is Monday or Tuesday depends on the viewer timezone. A date input with an explicit offset is converted to the same instant; the tool does not assume the visitor timezone and does not guess a missing offset.</p><p>Leap seconds and the ambiguous 24:00 notation are not supported. Fractional seconds are accepted in date input only, not in numeric epoch input. For scheduling work, store the UTC instant and format it for display separately.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Is a ten-digit number always seconds?`,`Usually, but the converter does not guess. Select seconds or milliseconds explicitly; the wrong unit produces a date thousands of years away.`],
-   [`Does the tool use my local timezone?`,`No. Numeric epochs are treated as UTC and date input requires Z or an explicit offset.`]
+   [`Does the tool use my local timezone?`,`No. Numeric epochs are treated as UTC and date input requires Z or an explicit offset.`],
+   [`How do I convert Unix time to a date?`,`Choose Timestamp to date, paste a whole integer, select seconds or milliseconds and select Convert timestamp. The result shows the UTC ISO date together with both epoch values; it does not shift to your browser timezone.`],
+   [`How do I convert a date to epoch time?`,`Choose Date to timestamp and enter an ISO-style date with Z or a numeric offset, such as 2024-01-01T00:00:00Z. The converter returns Unix seconds and milliseconds for that exact instant and rejects impossible dates.`]
   ]
  },
  'image-compressor':{
-  sections:[
-   {id:'target-search',title:'How the byte target is reached',html:`<p>The compressor does not apply one fixed quality. For JPEG and WebP it searches for the highest quality whose encoded size still meets the target, so the result stays as detailed as the limit allows instead of being smaller than necessary. If no tested quality meets the target, it reports the smallest result honestly rather than claiming success.</p><p>PNG is lossless, so a quality setting has no effect. Allow resizing to step the dimensions down, or convert the image to JPEG or WebP when transparency is not required. The target is entered in kilobytes and interpreted as 1,000 bytes per KB, which may differ from a form that uses kibibytes.</p>`},
-   {id:'compression-tradeoffs',title:'What compression cannot recover',html:`<p>Re-encoding an already compressed JPEG adds another lossy generation. Keep the original and compress from it rather than compressing a previous output. Reducing dimensions removes detail permanently, and a very small byte target can make text, edges and gradients visibly blocky.</p><p>Use <a href="/tools/image/image-inspector/">Image Inspector</a> to see which limit is binding. If the bytes are acceptable but the dimensions are not, use <a href="/tools/image/image-resizer/">Image Resizer</a> instead. Inspect the exported file in the destination application before publishing.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Why did my PNG stay the same size?`,`PNG is lossless and ignores quality levels. Enable resizing or choose JPEG or WebP if the destination accepts them.`],
-   [`Why is the output larger than the input?`,`The source may already be well optimised, or the chosen format may suit the content less well. The tool reports the real byte change and retains the original.`]
+   [`Why is the output larger than the input?`,`The source was converted or re-encoded and the requested format or settings produced more bytes. The tool reports the real byte change and retains the original.`]
   ]
  },
  'uuid-generator':{
-  sections:[
-   {id:'v4-random',title:'What version 4 random UUIDs guarantee',html:`<p>A version-4 UUID contains 122 random bits, with fixed bits identifying the version and variant. Generation uses the browser Web Crypto API, not Math.random and not a timestamp or hardware address. Collisions are possible in principle but negligible for normal identifier use.</p><p>Randomness makes v4 identifiers unguessable enough for many applications, but a UUID is an identifier, not an authentication token or a secret. Do not treat possession of a UUID as authorisation, and do not use one as a password reset code. Generate a fresh value for every record.</p>`},
-   {id:'batch-secure-context',title:'Batches, storage and secure contexts',html:`<p>The generator produces between 1 and 100 identifiers per batch and runs locally. Web Crypto is available in a secure context, which means HTTPS or localhost; on an insecure origin the browser may refuse to expose it. Nothing is sent to a server and nothing is stored after you leave the page.</p><p>UUIDs are not sortable, because random values have no chronological order. If you need sortable identifiers, use a database sequence, a ULID or a timestamp-prefixed scheme. If you need a short user-facing code, generate it separately and check for collisions.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Are UUID v4 values sortable or time-ordered?`,`No. They are random. Use a sequence, ULID or timestamp-based identifier when order matters.`],
    [`Can I generate UUIDs offline?`,`Yes after the page has loaded. Generation runs locally through Web Crypto and makes no network request.`]
   ]
  },
- 'utm-builder':{
-  sections:[
-   {id:'fields-and-preservation',title:'Required fields and what the builder preserves',html:`<p>Source, medium and campaign are required; term and content are optional. The builder edits the URL through the browser URL API, so unrelated query parameters keep their place and the fragment is retained. Supplying a field that already exists replaces that UTM value instead of adding a second copy. Values are percent-encoded where needed.</p><p>Optional fields left empty do not clear existing values. If a link already carries a campaign, review every field before rebuilding it. The result is a readable URL, not a shortened one, and the parameters remain visible to anyone who receives the link.</p>`},
-   {id:'naming-discipline',title:'Naming discipline matters more than the tool',html:`<p>Analytics systems treat <code>Email</code> and <code>email</code> as different values. Agree on lowercase source and medium names, a consistent campaign pattern and a limited vocabulary before creating many links. Inconsistent names fragment reports even when every URL is technically valid.</p><p>Do not put personal data, email addresses or secrets in UTM fields; they appear in shared links, logs and referrer data. When cleaning an existing link, use <a href="/tools/web/url-cleaner/">URL Tracking Parameter Cleaner</a>. The <a href="/guides/url-encoding-and-tracking/">tracking guide</a> covers naming and encoding together.</p>`}
-  ],
-  faqs:[
-   [`Will the builder remove unrelated query parameters?`,`No. Non-UTM parameters and the fragment are preserved; only same-name UTM fields are replaced.`],
-   [`Does it create a short link?`,`No. It returns the full campaign URL with visible parameters and does not contact a shortener.`]
-  ]
- },
  'slug-generator':{
-  sections:[
-   {id:'ascii-or-unicode',title:'ASCII transliteration or Unicode mode',html:`<p>ASCII mode decomposes accented letters, removes diacritical marks and maps a few common characters, then replaces everything outside <code>a–z</code> and digits with the chosen separator. Unicode mode keeps letters and marks instead of forcing them into Latin equivalents. Hyphen and underscore separators produce different identifiers, and repeated separators are collapsed at the edges.</p><p>Neither mode decides what the slug should say. A slug is a stable identifier in a URL, so choose short, meaningful words rather than a full headline. If the title changes later, changing the slug breaks existing links unless the publishing system provides a redirect.</p>`},
-   {id:'slug-stability',title:'Stability, collisions and length',html:`<p>Two different titles can produce the same slug, especially after punctuation is removed. Check for an existing page before publishing and add a distinguishing word rather than a random suffix when possible. Very long titles should be shortened deliberately; the tool does not truncate to a keyword count.</p><p>Slugs are not a place for keyword stuffing. A readable slug helps people recognise a link; search engines treat it as a minor signal. Use <a href="/tools/web/url-encoder-decoder/">URL Encoder / Decoder</a> when a value inside a query string needs encoding, and keep the slug itself free of spaces.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Why did accented characters disappear?`,`ASCII mode removes diacritics and transliterates some letters. Choose Unicode mode to keep the original letters.`],
    [`Does the tool check whether the slug is already taken?`,`No. It only formats the text; check availability and existing URLs in your publishing system.`]
   ]
  },
- 'json-compare':{
-  sections:[
-   {id:'structural-not-text',title:'Structural comparison, not a text diff',html:`<p>Two documents are compared as data. Object key order is ignored, so <code>{"a":1,"b":2}</code> and <code>{"b":2,"a":1}</code> are equal. Arrays are ordered: moving an item changes the result because position is part of the value. Number spellings that represent the same value, such as <code>1</code>, <code>1.0</code> and <code>1e0</code>, compare equal, while the string <code>"1"</code> remains different from the number.</p><p>Large integers and extreme exponents are compared exactly rather than through floating-point rounding. Duplicate keys are rejected because they make the document ambiguous. A missing key and a key whose value is <code>null</code> are different states and are reported separately.</p>`},
-   {id:'reading-changes',title:'Reading the change report',html:`<p>Each change is located with a JSON Pointer path, so <code>/users/0/name</code> identifies a nested value rather than a line number. This makes the report stable when formatting changes. The tool stops at 10,000 reported changes and enforces a 50-level nesting limit and a 1 MiB input limit per side.</p><p>Use <a href="/tools/data/json-viewer/">JSON Viewer</a> to explore one document and <a href="/tools/data/json-formatter/">JSON Formatter</a> to inspect syntax errors. Comparison answers whether two valid documents are equivalent; it does not decide which version is correct.</p>`}
-  ],
-  faqs:[
-   [`Does key order count as a difference?`,`No. Objects are compared by key and value; arrays are compared by position.`],
-   [`Is a missing property the same as null?`,`No. A missing property has no value at that path; an explicit null is a present JSON value. The report keeps those states separate.`]
-  ]
- },
  'number-base-converter':{
-  sections:[
-   {id:'exact-bigint',title:'Exact integers instead of floating point',html:`<p>Conversion uses arbitrary-precision integers, so values above JavaScript's safe integer limit keep every digit. The converter reports binary, octal, decimal and hexadecimal forms of the same signed integer. It does not round, and it does not silently switch to exponential notation.</p><p>Only whole numbers are accepted. Fractions, digit separators, exponents and non-ASCII digits are rejected because they would require an interpretation the tool does not provide. Leading zeros are allowed on input and removed in the canonical output.</p>`},
-   {id:'prefixes-signs',title:'Prefixes, signs and negative values',html:`<p>A <code>0b</code>, <code>0o</code> or <code>0x</code> prefix must match the selected input base; a mismatched prefix is an error rather than an invitation to guess. A minus sign before the value produces a negative number in every output. Negative values use a sign and magnitude, not fixed-width two's complement, so a bit pattern for a specific word size must be produced separately.</p><p>Check the digit set for the chosen base: binary accepts only 0 and 1, octal 0–7, decimal 0–9 and hexadecimal 0–9 plus a–f. The 4,096-digit input limit is generous for identifiers and flags but not intended for arbitrary-precision arithmetic.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Can I convert fractional or negative values?`,`Integers only, including negative integers. Fractions and exponents are rejected.`],
    [`Why is my 0x value rejected in decimal mode?`,`The prefix must match the selected input base. Choose hexadecimal or remove the prefix.`]
   ]
  },
  'unicode-converter':{
-  sections:[
-   {id:'escape-layers',title:'UTF-16 escapes and Unicode code points are different layers',html:`<p>A <code>\\uXXXX</code> escape names one UTF-16 code unit. Characters outside the Basic Multilingual Plane, including most emoji, need a surrogate pair and therefore appear as two escapes. A <code>U+</code> code point names a Unicode scalar value directly and can be written with five or six hexadecimal digits.</p><p>Conversion changes the representation, not the characters. It does not apply NFC or NFD normalization, so a precomposed accent and a base letter plus combining mark remain different sequences until you normalize them explicitly. Invalid code points and unpaired surrogates are rejected instead of being replaced.</p>`},
-   {id:'one-layer',title:'Convert one layer at a time',html:`<p>An escaped backslash in the input is data, not an instruction to keep decoding. The converter performs one layer per run, so decoding twice is a deliberate decision. Applying it repeatedly to already decoded text can change meaning, particularly when the original text legitimately contains a sequence that looks like an escape.</p><p>Use <a href="/tools/web/html-entities/">HTML Entity Encoder / Decoder</a> for HTML references and <a href="/tools/web/url-encoder-decoder/">URL Encoder / Decoder</a> for percent escapes. Each notation has its own rules, and mixing them in one pass produces output that no downstream parser expects.</p>`}
-  ],
+  sections:[],
   faqs:[
-   [`Why does one emoji become two \\u escapes?`,`Most emoji lie outside the Basic Multilingual Plane and are represented by a UTF-16 surrogate pair, which is two code units.`],
+   [`How do I convert Unicode to plain text?`,`Choose Notation to text, select the notation used by the source—UTF-16 escapes or U+ code points—paste complete tokens and select Convert Unicode. The output is text; the converter does not normalize characters or remove invisible ones.`],
    [`Does the converter normalize accented characters?`,`No. It changes representation only; apply NFC or NFD separately when normalization matters.`]
   ]
  },
  'html-entities':{
-  sections:[
-   {id:'encoding-not-sanitizing',title:'Encoding is not sanitization',html:`<p>Entity encoding represents markup-significant characters so a browser displays them as text. It is the right operation for a text node, an attribute value or a code sample. It is not a general sanitizer: decoding or encoding does not remove scripts, event handlers or dangerous URL schemes, and correct handling depends on where the value will be inserted.</p><p>The decoder follows HTML entity rules for named, decimal and hexadecimal references. Unknown names are left unchanged rather than guessed. Decoded output is displayed as inert text and is never inserted as executable markup.</p>`},
-   {id:'entity-layers',title:'Entity layers and legacy names',html:`<p>Double-encoded text such as <code>&amp;amp;lt;</code> decodes to <code>&amp;lt;</code>, not to <code>&lt;</code>. One pass removes one layer. If a value still shows an entity after decoding, it was encoded more than once or the source intended the entity to remain visible. Numeric mode can encode special characters by code point when named entities are unsuitable.</p><p>Legacy names without a trailing semicolon are accepted where HTML permits them, but writing the semicolon is safer. Use <a href="/tools/web/url-encoder-decoder/">URL Encoder / Decoder</a> for URL components and <a href="/tools/web/markdown-to-html/">Markdown to HTML</a> when the source is Markdown rather than HTML.</p>`}
-  ],
+  sections:[],
   faqs:[
    [`Why is an entity still visible after one decode?`,`It was probably double-encoded. One pass removes one layer, so inspect the source before decoding again.`]
   ]
@@ -315,15 +270,21 @@ const DEPTH={
 const FAQ_EXTRA={
  'regex-tester':[
   [`What does a zero-width match mean?`,`A zero-width match consumes no characters, so its start and end positions are equal. The tester advances the search position after such a match so the scan cannot loop forever.`],
-  [`Why are match positions counted in UTF-16 code units?`,`JavaScript reports string indices in UTF-16 code units, not grapheme clusters. An emoji outside the Basic Multilingual Plane counts as two units, and the end position is exclusive.`]
+  [`Why are match positions counted in UTF-16 code units?`,`JavaScript reports string indices in UTF-16 code units, not grapheme clusters. An emoji outside the Basic Multilingual Plane counts as two units, and the end position is exclusive.`],
+  [`How do I test a regex online?`,`Enter the pattern without slash delimiters, put flags such as g or i in the Flags field and paste test text. Select Test regex to inspect matches, capture groups and zero-based positions; the pattern runs in a browser worker.`],
+  [`How do I use capture groups in a regex tester?`,`Wrap part of the pattern in parentheses for numbered groups or use a named group such as (?<code>[A-Z])-(\\d+). After testing, the results list each matched group by name or number with its captured text and position.`]
  ],
  'json-viewer':[
   [`Does the viewer round large numbers?`,`No. Numbers are shown from their original JSON tokens instead of being converted to JavaScript numbers, so integers above the safe range keep every digit.`],
-  [`Is there a nesting or size limit?`,`Yes. Documents beyond 50 nesting levels are rejected, and the stated input cap prevents a partial tree from being presented as complete.`]
+  [`Is there a nesting or size limit?`,`Yes. Documents beyond 50 nesting levels are rejected, and the stated input cap prevents a partial tree from being presented as complete.`],
+  [`How do I view a JSON file online?`,`Paste the JSON or choose a JSON file, then expand keys and arrays in the tree and use search to find a key, value or path. Copy or download the complete formatted document when finished; processing runs locally in your browser.`],
+  [`What is a JSON Pointer path in the viewer?`,`A JSON Pointer is a slash-separated path to a value, such as /project or /tags/0 for the first array item. The viewer shows paths for tree nodes and lets you search them; a pointer identifies a location but does not validate the data.`]
  ],
  'json-yaml-converter':[
   [`Can I convert a JSON integer larger than 2^53?`,`Yes. Exact integer tokens are preserved instead of being rounded through a JavaScript number, so large identifiers survive the round trip.`],
-  [`Why does an empty document produce an error?`,`Conversion needs one complete JSON or YAML value. An empty file, a comments-only file or a bare document marker contains no value to convert.`]
+  [`Why does an empty document produce an error?`,`Conversion needs one complete JSON or YAML value. An empty file, a comments-only file or a bare document marker contains no value to convert.`],
+  [`How do I convert JSON to YAML?`,`Paste or load one JSON document, choose JSON to YAML as the conversion direction and select 2 or 4 spaces of indentation. Select Convert configuration, inspect the YAML and copy or download it. Large integers retain every digit.`],
+  [`How do I convert YAML to JSON?`,`Paste or load a single YAML document, choose YAML to JSON and select Convert configuration. The resulting JSON has quoted strings where needed and retains large integer tokens; YAML comments are not carried over because JSON has no comment syntax.`]
  ],
  'compare-lists':[
   [`Are values compared as text or as numbers?`,`As exact text after the selected options. Leading zeros are part of the value, so 01 and 1 are different members.`],
@@ -331,26 +292,79 @@ const FAQ_EXTRA={
  ],
  'markdown-to-html':[
   [`Which Markdown features are supported?`,`CommonMark and GFM-style headings, lists, tables, fenced code, blockquotes, links and images. Raw HTML in the source is escaped rather than rendered.`],
-  [`Can I paste the output into any CMS?`,`The result is an HTML fragment. A CMS may sanitize, rewrite or reject parts of it, so preview the fragment in that system before publishing.`]
+  [`Can I paste the output into any CMS?`,`The result is an HTML fragment. A CMS may sanitize, rewrite or reject parts of it, so preview the fragment in that system before publishing.`],
+  [`How do I convert Markdown to HTML?`,`Paste or load Markdown, choose the GitHub-style and line-break options, then select Convert Markdown. Inspect the generated HTML source and copy or download it. The output is a fragment rather than a full webpage, and raw HTML is escaped.`],
+  [`What do the GitHub-style and line-break options do?`,`GitHub-style is on by default and enables tables, strikethrough and task lists. Convert single line breaks to br is off by default; when enabled, a single newline in a paragraph becomes a br element instead of being treated as a soft wrap.`]
  ],
  'jwt-decoder':[
   [`How are exp, iat and nbf interpreted?`,`As NumericDate values in seconds. The decoder shows the corresponding UTC time but does not compare it with the current time or verify the signature. The timestamp alone does not establish that a token is valid or trusted.`],
-  [`Does it support encrypted JWE tokens?`,`No. It decodes three-part JWS-style tokens only; a five-part encrypted token is rejected rather than partially parsed.`]
+  [`Does it support encrypted JWE tokens?`,`No. It decodes three-part JWS-style tokens only; a five-part encrypted token is rejected rather than partially parsed.`],
+  [`How do I decode a JWT?`,`Paste a compact three-part token and select Decode without verification. The header and payload appear as JSON, with iat, nbf and exp shown as UTC dates where present. The signature is displayed but not checked.`],
+  [`Can I decode a JWT online without verifying its signature?`,`Yes. This page reads the header and payload and lists time claims, but it does not verify the signature, issuer, audience or expiry. A decoded token can still be forged or expired, so avoid exposing production credentials on shared screens.`]
+ ],
+ 'remove-duplicate-lines':[
+  [`How do I remove duplicate lines online?`,`Paste one entry per line, choose matching options, select First or Last under Occurrence and select Remove duplicates. Check the retained and removed counts, then copy or download the unique lines. Processing runs in your browser.`],
+  [`Does remove duplicate lines keep one copy?`,`Yes. Each duplicate group keeps one occurrence: First retains the earliest entry and its order, while Last retains the final entry at the position of its last appearance. It never removes every copy of a repeated line.`]
+ ],
+ 'sort-lines':[
+  [`How do I alphabetize a list online?`,`Paste one item per line using real line breaks, choose Alphabetical, the text language and optional Ignore letter case, then select Sort lines. Leave Descending off for A to Z or enable it for Z to A. Copy or download the reordered list.`],
+  [`Can I sort lines alphabetically and numerically in one run?`,`No. Each run applies one order to every line. Numeric mode requires a finite number on each line and rejects blank or mixed text lines, so separate those groups first; use Natural for numbered labels such as item2 and item10.`]
+ ],
+ 'url-cleaner':[
+  [`How do I remove UTM parameters from a URL?`,`Paste the link, keep the known tracking fields such as utm_source and utm_campaign checked, and select Clean link. Review the retained content parameters and fragment before copying. The tool only edits the pasted link and does not test or visit the destination.`],
+  [`Does the URL cleaner remove only tracking parameters?`,`Yes. It removes only the tracking names you select and leaves unrecognized query parameters, the path, host and fragment unchanged. Because it can strip fields a signed URL relies on, keep the original link and test important signed links after cleaning.`]
+ ],
+ 'delimiter-converter':[
+  [`How do I convert CSV to TSV?`,`Paste or load the CSV, set the source delimiter to comma and the output delimiter to tab, then select Convert delimiter. Review the preview and download the TSV. Quoted commas and line breaks stay inside their fields instead of becoming new separators.`],
+  [`Can I change a CSV delimiter and convert TSV back to CSV?`,`Yes. Choose the delimiter that matches the input as the source and the desired separator as the output. Comma, semicolon, tab and pipe are supported in both directions; only structural delimiters and quoting change, not field text.`]
+ ],
+ 'url-encoder-decoder':[
+  [`How do I encode a URL online?`,`Paste the component value rather than an entire URL, choose Encode and select component mode for %20 spaces or form mode for plus-style spaces. Select Process URL text and copy the result; keep separators such as ? and & unescaped.`],
+  [`How do I decode a URL?`,`Paste the encoded text, choose Decode and select the mode that matches how it was encoded. The tool decodes one layer, so %2520 becomes %20 rather than a space; invalid percent escapes are reported as an error instead of being replaced.`]
+ ],
+ 'base64':[
+  [`How do I encode text to Base64?`,`Paste UTF-8 text, choose Encode, select the standard or URL-safe alphabet and select Process Base64. Copy the encoded string. Standard and URL-safe output use different characters for some bytes, so match the alphabet your receiving system expects.`],
+  [`How do I decode Base64 to text?`,`Choose Decode, paste the Base64 or Base64URL string and select Process Base64. Valid UTF-8 bytes are shown as text; if the bytes are not text, the tool shows a hex preview and offers a binary download without replacing the bytes.`]
+ ],
+ 'contrast-checker':[
+  [`How do I check color contrast?`,`Choose or enter a foreground and background color, set the text size and bold option so large text is classified correctly, and read the actual ratio with the AA and AAA outcomes. A passing score covers color contrast only, not the rest of accessibility.`],
+  [`What contrast ratio do I need for WCAG AA?`,`WCAG AA requires at least 4.5:1 for normal text and 3:1 for large text. AAA raises those thresholds to 7:1 and 4.5:1. This tool reports both; use the pass or fail result rather than the rounded two-decimal display.`]
  ]
 };
 
+const PRIVACY_TITLES={
+ 'csv-deduplicate':'Local deduplication and privacy',
+ 'csv-column-editor':'Local column editing and privacy',
+ 'csv-merge':'Local appending and privacy',
+ 'image-resizer':'Local resizing and privacy',
+ 'image-color-picker':'Local sampling and privacy',
+ 'image-converter':'Local conversion and privacy',
+ 'image-cropper':'Local cropping and privacy',
+ 'color-converter':'Local color conversion and privacy'
+};
+const CHECK_TITLES={
+ 'csv-deduplicate':'How CSV Deduplicate was checked',
+ 'csv-column-editor':'How the column editor was checked',
+ 'csv-merge':'How Append CSV Files was checked',
+ 'image-resizer':'How the resizer was checked',
+ 'image-color-picker':'How the color picker was checked',
+ 'image-converter':'How the converter was checked',
+ 'image-cropper':'How the cropper was checked',
+ 'color-converter':'How the color converter was checked'
+};
 const PRIVACY_TAIL=` For hosting and advertising data, see the <a href="/privacy-policy/">privacy policy</a>.`;
 
 export function applyEditorialDepth(content){
  for(const [slug,c] of Object.entries(content)){
   if(!c)continue;
   if(VERIFICATION[slug])c.verification=VERIFICATION[slug];
+  if(CHECK_TITLES[slug])c.checkedTitle=CHECK_TITLES[slug];
   if(PRIVACY[slug]){
    const privacy=`<p>${PRIVACY[slug]}${PRIVACY_TAIL}</p>`;
    c.privacy=privacy;
    if(Array.isArray(c.sections)){
     const i=c.sections.findIndex(s=>s.id==='privacy'||/privacy/i.test(s.title));
-    const section={id:'privacy',title:'Processing and privacy',html:privacy};
+    const section={id:'privacy',title:PRIVACY_TITLES[slug]||'Processing and privacy',html:privacy};
     if(i>=0)c.sections[i]=section;else c.sections.push(section);
    }
   }

@@ -1,6 +1,6 @@
 import {guard,required,integer,result} from './common.mjs';
 
-const jsonResult=(value,summary,filename)=>result(JSON.stringify(value,null,2),summary,{filename,mime:'application/json;charset=utf-8'});
+const jsonResult=(value,summary,filename,extra={})=>result(JSON.stringify(value,null,2),summary,{filename,mime:'application/json;charset=utf-8',...extra});
 function base64url(s,label,empty=false){
  if((!s&&!empty)||!/^[A-Za-z0-9_-]*$/.test(s)||s.length%4===1)throw Error(`${label} is not unpadded Base64URL.`);
  let raw;try{raw=atob(s.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-s.length%4)%4));}catch{throw Error(`${label} could not be decoded as Base64URL.`);}
@@ -27,7 +27,8 @@ export function timestamp(a,o={}){
  }else throw Error('Choose a supported conversion direction.');
  const magnitude=BigInt(ms<0?-ms:ms),fraction=String(magnitude%1000n).padStart(3,'0').replace(/0+$/,'');
  const seconds=(ms<0?'-':'')+String(magnitude/1000n)+(fraction?'.'+fraction:'');
- return jsonResult({utc:new Date(ms).toISOString(),unixSeconds:seconds,unixMilliseconds:String(ms)},'One instant in UTC. Epoch values are decimal strings to preserve every digit; no local timezone is assumed.','timestamp.json');
+ const utc=new Date(ms).toISOString(),milliseconds=String(ms);
+ return jsonResult({utc,unixSeconds:seconds,unixMilliseconds:milliseconds},'One instant in UTC. Epoch values are decimal strings to preserve every digit; no local timezone is assumed.','timestamp.json',{stats:{UTC:utc,'Unix seconds':seconds,'Unix milliseconds':milliseconds}});
 }
 
 export async function runDeveloper(slug,a='',b='',o={}){

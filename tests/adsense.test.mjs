@@ -25,6 +25,14 @@ test('structured metadata preserves angle brackets without closing the script',(
  const raw=html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1];
  assert.ok(!raw.includes('<'));assert.equal(JSON.parse(raw).find(x=>x['@type']==='WebPage').name,title);
 });
+test('language, social cards and article dates reflect known values',()=>{
+ const html=layout({path:'/guides/fixture/',title:'Fixture',description:'Fixture description',body:'<h1>Fixture</h1>',kind:'guide',article:true,updated:'2026-12-04',breadcrumbs:[['Guides','/guides/'],['Fixture']]});
+ assert.ok(html.includes('<html lang="en-US">'));
+ for(const token of ['property="og:locale" content="en_US"','property="og:image:type" content="image/png"','name="twitter:title" content="Fixture"','name="twitter:description" content="Fixture description"','name="twitter:image" content="https://utilitypilot.online/assets/social.png"','name="twitter:image:alt"'])assert.ok(html.includes(token),token);
+ const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]),article=schema.find(x=>x['@type']==='Article');
+ assert.equal(schema.find(x=>x['@type']==='WebSite').inLanguage,'en-US');assert.equal(schema.find(x=>x['@type']==='WebPage').inLanguage,'en-US');assert.equal(article.inLanguage,'en-US');assert.equal(article.dateModified,'2026-12-04');assert.equal('datePublished' in article,false);
+ assert.deepEqual(schema.find(x=>x['@type']==='BreadcrumbList').itemListElement.map(x=>[x.name,x.item]),[['Home','https://utilitypilot.online/'],['Guides','https://utilitypilot.online/guides/'],['Fixture','https://utilitypilot.online/guides/fixture/']]);
+});
 test('privacy alias redirects to the existing policy instead of adding a duplicate',()=>{
  assert.ok(hostingerConfig([]).includes('RewriteRule ^privacy(?:/index\\.html|/)?$ /privacy-policy/ [R=301,L,NC,QSD]'));
 });
@@ -38,4 +46,9 @@ test('robots.txt is served directly before host and HTTPS canonical redirects',(
  const allowRule=config.indexOf('RewriteRule ^robots\\.txt$ - [END]');
  const canonicalRedirect=config.indexOf('RewriteCond %{HTTPS}');
  assert.ok(allowRule>=0&&allowRule<canonicalRedirect);
+});
+test('AdSense loader is omitted from noindex utility and error pages',()=>{
+ const page={path:'/fixture/',title:'Fixture',description:'Fixture description',body:'<h1>Fixture</h1>'};
+ assert.match(layout(page),/adsbygoogle\.js/);
+ assert.doesNotMatch(layout({...page,noindex:true}),/adsbygoogle\.js/);
 });

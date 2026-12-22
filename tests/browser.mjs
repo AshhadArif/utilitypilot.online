@@ -14,8 +14,9 @@ await mkdir('test-results',{recursive:true});
 try{
 for(const t of tools){
  await page.goto(base+t.path);
- if(!configs[t.slug].noInput)await page.locator('#sample').click();
- if(t.category==='image')await expect(page.locator('#image-details')).toContainText('400');
+  if(!configs[t.slug].noInput)await page.locator('#sample').click();
+  if(configs[t.slug].columns){await page.locator('#load-columns').click();await expect(page.locator('#columns .column-row')).not.toHaveCount(0);}
+  if(t.category==='image')await expect(page.locator('#image-details')).toContainText('400');
  await page.locator('#run').click();await expect(page.locator('#result')).toBeVisible({timeout:15000});
  const output=await page.locator('#output').inputValue();assert.ok(output.length,t.slug+' output');
  await page.locator('#copy').click();assert.equal((await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,"\n"),output);

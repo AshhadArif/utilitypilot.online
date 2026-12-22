@@ -52,7 +52,8 @@ export async function runImage(slug,source,o={},signal){
  if(slug==='image-resizer'){
   const W=integer(o.width,'Width',1,16000),H=integer(o.height,'Height',1,16000);
   if(o.mode==='percent'){const p=number(o.percent,'Scale percentage',1,400)/100;w=Math.max(1,Math.round(width*p));h=Math.max(1,Math.round(height*p));}
-  else if(o.mode==='stretch'&&!o.lock){w=W;h=H;}else {const ratio=Math.min(W/width,H/height);w=Math.max(1,Math.round(width*ratio));h=Math.max(1,Math.round(height*ratio));}
+  else if(o.mode==='stretch'){if(o.lock)throw Error('Stretch to exact dimensions requires turning off Lock aspect ratio.');w=W;h=H;}
+  else {const ratio=Math.min(W/width,H/height);w=Math.max(1,Math.round(width*ratio));h=Math.max(1,Math.round(height*ratio));}
   if(!o.upscale&&(w>width||h>height))throw Error('Requested dimensions upscale the image. Reduce them or explicitly allow upscaling.');
  }
  if(slug==='image-cropper'){
@@ -61,9 +62,10 @@ export async function runImage(slug,source,o={},signal){
   if(x+w>width||y+h>height)throw Error('Crop extends outside the image. Reduce its size or move the top-left corner.');crop=[x,y,w,h];
  }
  const format=o.format||'image/png';if(!['image/png','image/jpeg','image/webp'].includes(format))throw Error('Unsupported output format.');
- const quality=number(o.quality??85,'Quality',1,100)/100;let output=draw(canvas,w,h,o,crop),best=await blob(output,format,quality,signal),target;
+ const quality=number(o.quality??85,'Quality',1,100)/100,target=slug==='image-compressor'?number(o.target,'Target KB',.001,10000)*1000:undefined;
+ if(target!==undefined&&format===type&&file.size<=target){const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[format];return {text:`${width} × ${height} pixels\n${file.size} bytes\n${format}\nUnchanged — original already meets target`,summary:`${width} × ${height} pixels · ${file.size.toLocaleString()} bytes · Target met — the original already satisfies it and was returned unchanged.`,blob:file,filename:'utilitypilot-image.'+ext,stats:{'Width (px)':width,'Height (px)':height,'Output bytes':file.size,'Byte change':'Unchanged'},image:true};}
+ let output=draw(canvas,w,h,o,crop),best=await blob(output,format,quality,signal);
  if(slug==='image-compressor'){
-  target=number(o.target,'Target KB',.001,10000)*1000;
   if(format!=='image/png'&&best.size>target)best=await searchQuality(q=>blob(output,format,q,signal),best,quality,target);
   if(o.resize&&best.size>target){for(let i=0;i<10&&best.size>target&&(w>1||h>1);i++){w=Math.max(1,Math.floor(w*.8));h=Math.max(1,Math.floor(h*.8));output=draw(canvas,w,h,o);let candidate=await blob(output,format,quality,signal);if(format!=='image/png')candidate=await searchQuality(q=>blob(output,format,q,signal),candidate,quality,target);if(candidate.size<best.size)best=candidate;}}
  }

@@ -48,7 +48,8 @@ export function runWeb(slug,a='',b='',o={}){
  if(slug==='url-parser'){
   let query=a,components={};if(o.mode!=='query'){const u=httpURL(a.trim());components={scheme:u.protocol,hostname:u.hostname,port:u.port||'(default)',path:u.pathname,fragment:u.hash,credentials:u.username||u.password?'Present (redacted)':'None'};query=u.search;}
   query=query.replace(/^\?/,'');const pairs=query?query.split('&').map(part=>{const i=part.indexOf('='),k=i<0?part:part.slice(0,i),v=i<0?'':part.slice(i+1);return [strictDecode(k,o.form!==false),strictDecode(v,o.form!==false)];}):[];
-  return result(JSON.stringify({components,parameters:pairs},null,2),`${pairs.length} parameter pairs. Repeated keys keep their original order.`,{filename:'url-components.json',table:{headers:['Parameter','Value'],rows:pairs.slice(0,50),total:pairs.length}});
+  const stats=o.mode==='query'?{'Query parameters':pairs.length}:{Scheme:components.scheme,Hostname:components.hostname,Port:components.port,Path:components.path,Fragment:components.fragment||'(none)',Credentials:components.credentials,'Query parameters':pairs.length};
+  return result(JSON.stringify({components,parameters:pairs},null,2),`${pairs.length} parameter pairs. Repeated keys keep their original order.`,{filename:'url-components.json',stats,table:{headers:['Parameter','Value'],rows:pairs.slice(0,50),total:pairs.length}});
  }
  if(slug==='url-encoder-decoder'){
   let text;if(o.action==='decode')text=strictDecode(a,o.mode==='form');else {try{text=encodeURIComponent(a).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());}catch{throw Error('Input contains an unpaired Unicode surrogate. Replace the damaged character.');}if(o.mode==='form')text=text.replace(/%20/g,'+');}
@@ -73,14 +74,14 @@ export function runWeb(slug,a='',b='',o={}){
  }
  if(slug==='base64'){
   const encode=bytes=>{let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(binary);};
-  if(o.action!=='decode'){let text=encode(new TextEncoder().encode(a));if(o.urlSafe)text=text.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return result(text,'UTF-8 bytes encoded. Base64 is a representation, not encryption.');}
+  if(o.action!=='decode'){if(!a.isWellFormed())throw Error('Input contains an unpaired Unicode surrogate. Correct the source text before encoding UTF-8.');let text=encode(new TextEncoder().encode(a));if(o.urlSafe)text=text.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return result(text,'UTF-8 bytes encoded. Base64 is a representation, not encryption.');}
   let s=a.trim();if(o.urlSafe){if(!/^[A-Za-z0-9_-]*={0,2}$/.test(s))throw Error('Invalid Base64URL alphabet or padding.');s=s.replace(/-/g,'+').replace(/_/g,'/');if(!s.includes('='))s+='='.repeat((4-s.length%4)%4);}
   if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(s)||!s)throw Error('Invalid Base64. Standard Base64 requires complete groups and correct padding.');
   const bytes=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(encode(bytes)!==s)throw Error('Noncanonical Base64 padding bits. Check the encoded input.');
   try{return result(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes),`${bytes.length} bytes decoded as UTF-8.`,{bytes,filename:'decoded.txt'});}catch{return result([...bytes.slice(0,64)].map(v=>v.toString(16).padStart(2,'0')).join(' '),'Decoded bytes are not valid UTF-8. Hex preview only; download preserves the original bytes.',{bytes,filename:'decoded.bin'});}
  }
  if(slug==='html-entities'){
-  let text;if(o.action==='decode')text=decodeHTML(a);else if(o.numeric)text=[...a].map(c=>/[&<>"']|[^\x20-\x7e]/u.test(c)?'&#'+c.codePointAt(0)+';':c).join('');else text=encodeHTML(a);
+  let text;if(o.action==='decode')text=decodeHTML(a);else {if(!a.isWellFormed())throw Error('Input contains an unpaired Unicode surrogate. Correct the source text before encoding HTML entities.');if(o.numeric)text=[...a].map(c=>/[&<>"']|[^\x20-\x7e]/u.test(c)?'&#'+c.codePointAt(0)+';':c).join('');else text=encodeHTML(a);}
   return result(text,`${o.action==='decode'?'Decoded':'Encoded'} one layer. Output is plain text, not executable or sanitized HTML.`);
  }
  throw Error('Unknown web tool.');

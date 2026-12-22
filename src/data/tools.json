@@ -476,11 +476,11 @@
   },
   {
     "id": "UP016",
-    "name": "Merge CSV files",
+    "name": "Append CSV Files",
     "slug": "csv-merge",
     "category": "data",
     "path": "/tools/data/csv-merge/",
-    "description": "Append repeated exports into one dataset.",
+    "description": "Append compatible CSV files into one dataset.",
     "inputs": "Multiple CSV files; ordered inputs; matching headers.",
     "outputs": "One CSV; per-file row counts and mismatch errors.",
     "method": "MVP requires identical headers in identical order; append records once.",

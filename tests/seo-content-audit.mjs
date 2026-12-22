@@ -5,6 +5,7 @@ import {chromium,expect} from '@playwright/test';
 import {parseCSV} from '../src/lib/data.mjs';
 import {runText} from '../src/lib/text.mjs';
 import {textContent} from '../src/data/text-content.mjs';
+import {content} from '../src/data/tool-content.mjs';
 import tools from '../src/data/tools.json' with {type:'json'};
 
 // Independently specified published examples, not snapshots of processor output.
@@ -81,8 +82,8 @@ try{
    assert.ok(targetHtml?.includes(`id="${id}"`),`${path} -> ${href}`);report.fragmentLinks++;
   }
  }
- for(const [slug,c] of Object.entries(textContent)){
-  const path=tools.find(t=>t.slug===slug).path;assert.equal((await page.goto(base+path)).status(),200);
+ for(const slug of Object.keys(textContent)){
+  const c=content[slug],path=tools.find(t=>t.slug===slug).path;assert.equal((await page.goto(base+path)).status(),200);
   await expect(page.locator('h1')).toHaveText(c.h1);await expect(page).toHaveTitle(c.title);
   assert.equal(await page.locator('meta[name=description]').getAttribute('content'),c.description);
   for(const s of c.sections)await expect(page.locator('#'+s.id+' h2')).toHaveText(s.title);

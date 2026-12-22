@@ -52,9 +52,9 @@ export const guideFaqs={
   ['Why can a displayed 4.50 ratio still fail?','The display rounds for readability, while the pass decision uses the unrounded ratio. A value slightly below 4.5 can therefore display as 4.50 and still fail that threshold.']
  ],
  'csv-merge-versus-join':[
-  ['Does CSV Merge match rows by a shared ID?','No. It appends records when the headers and their order match. A relational join that matches IDs requires a separate operation and explicit rules for missing or repeated keys.'],
-  ['Can I merge files with the same columns in a different order?','Align their columns first with CSV Column Editor. Merge requires the same header order so values remain under the intended names.'],
-  ['Does merging remove duplicate records?','No. It appends rows and preserves duplicates. Decide separately whether a whole-row or key-based deduplication rule is appropriate.']
+  ['Does Append CSV Files match rows by a shared ID?','No. It appends records only when the headers and their order match. A relational join that matches IDs requires a separate operation and explicit rules for missing or repeated keys.'],
+  ['Can I append files with the same columns in a different order?','Align their columns first with CSV Column Editor. Appending requires the same header order so values remain under the intended names.'],
+  ['Does appending remove duplicate records?','No. It stacks rows and preserves duplicates. Decide separately whether a whole-row or key-based deduplication rule is appropriate.']
  ],
  'spreadsheet-safe-csv-export':[
   ['Does CSV quoting stop a spreadsheet from evaluating a formula-like cell?','Not reliably. Quoting protects CSV structure; spreadsheet formula interpretation is a separate behavior. Use the tool’s spreadsheet-safe option when opening untrusted output in a spreadsheet, then test the destination.'],

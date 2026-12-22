@@ -3,10 +3,11 @@ import {readFile,stat} from 'node:fs/promises';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {transport} from '../src/lib/transport.mjs';
+import {privateDeploymentReason} from './deployment-privacy.mjs';
 const enforce=process.env.ENFORCE_HTTPS==='1',trustProxy=process.env.TRUST_PROXY==='1';
 if(enforce&&!trustProxy)throw Error('HTTPS mode requires a trusted TLS proxy and TRUST_PROXY=1; this server does not terminate TLS.');
 const root=path.resolve('dist'),port=Number(process.env.PORT||4173),host=process.env.BIND_HOST||'127.0.0.1';
-const csp="default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://fundingchoicesmessages.google.com https://adservice.google.com https://www.googletagservices.com https://tpc.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.google.com https://www.gstatic.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; font-src 'self'; connect-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://adservice.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep2.adtrafficquality.google; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const csp="default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://fundingchoicesmessages.google.com https://adservice.google.com https://www.googletagservices.com https://tpc.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.google.com https://www.gstatic.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; font-src 'self'; connect-src 'self' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://adservice.google.com https://fundingchoicesmessages.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.safeframe.googlesyndication.com https://www.google.com https://ep2.adtrafficquality.google; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.xml':'application/xml','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
 const routes=JSON.parse(await readFile(path.join(root,'route-manifest.json'),'utf8'));
 const routeMap=new Map(routes.map(r=>[r.path,r]));
@@ -16,6 +17,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(!req.url.startsWith('/')||req.url.startsWith('//')||/[\\\x00-\x20]/.test(req.url)){res.writeHead(400);res.end('Invalid path');return;}
  const url=new URL(req.url,'http://localhost');let pathname;try{pathname=decodeURIComponent(url.pathname);}catch{res.writeHead(400);res.end('Invalid path');return;}
  if(/[\\\x00-\x1f\x7f]/.test(pathname)||/%(?:2f|5c)/i.test(url.pathname)){res.writeHead(400);res.end('Invalid path');return;}
+ if(privateDeploymentReason(pathname.replace(/^\/+/,''),{allowBuildMetadata:false})){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end('Not found');return;}
  const normalized=pathname.replace(/\/{2,}/g,'/').toLowerCase().replace(/\/index\.html$/,'/');
  const canonical=['/privacy','/privacy/'].includes(normalized)?'/privacy-policy/':routeMap.has(normalized)?normalized:routeMap.has(normalized+'/')?normalized+'/':null;
  const tls=transport(req.headers,{enforce,trustProxy});

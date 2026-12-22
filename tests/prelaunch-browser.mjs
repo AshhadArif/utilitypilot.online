@@ -15,8 +15,8 @@ try{
 // Retain every original non-image fixture; new async tools have their own browser audit.
 for(const t of tools.filter(t=>t.category!=='image'&&Number(t.id.slice(2))<=32)){
  await page.goto(base+t.path);const cases=auditCases[t.slug];
- for(const c of cases){await page.locator('button[type=reset]').click();await page.locator('#input-a').fill(c.a);if(await page.locator('#input-b').count())await page.locator('#input-b').fill(c.b||'');
-  for(const [key,value] of Object.entries(c.o||{})){const control=page.locator('#opt-'+key),tag=await control.evaluate(n=>n.tagName);if(typeof value==='boolean')await control.setChecked(value);else if(tag==='SELECT')await control.selectOption(String(value));else await control.fill(String(value));}
+  for(const c of cases){await page.locator('button[type=reset]').click();await page.locator('#input-a').fill(c.a);if(await page.locator('#input-b').count())await page.locator('#input-b').fill(c.b||'');if(!c.error&&await page.locator('#load-columns').count()){await page.locator('#load-columns').click();await expect(page.locator('#columns .column-row')).not.toHaveCount(0);}
+   for(const [key,value] of Object.entries(c.o||{})){if(key==='columns'&&await page.locator('#opt-header').count())await page.locator('#opt-header').uncheck();const control=page.locator('#opt-'+key),tag=await control.evaluate(n=>n.tagName);if(typeof value==='boolean')await control.setChecked(value);else if(tag==='SELECT')await control.selectOption(String(value));else await control.fill(String(value));}
   await run();if(c.error)await expect(page.locator('#tool-error')).toContainText(c.error);else{await expect(page.locator('#result')).toBeVisible();const output=await page.locator('#output').inputValue();if('text'in c)assert.equal(output,c.text,t.slug);if(c.contains)assert.ok(output.includes(c.contains),t.slug);}
  }
  toolEvidence.push({slug:t.slug,independentCases:cases.length,status:'pass'});console.log('AUDIT '+t.slug+' '+cases.length+' independent cases');

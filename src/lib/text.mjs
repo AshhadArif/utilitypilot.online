@@ -73,7 +73,8 @@ export function runText(slug,a='',b='',o={}){
   if(o.ignoreWhitespace){a=a.replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/^ | $/gm,'');b=b.replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/^ | $/gm,'');}
   const parts=(o.mode==='word'?diffWordsWithSpace:diffLines)(a,b,{timeout:1500,maxEditLength:10000});
   if(!parts)throw Error('These versions differ too much for a bounded comparison. Compare smaller sections.');
-  return result(parts.map(p=>`${p.added?'+ Added: ':p.removed?'- Removed: ':'  Unchanged: '}${p.value}`).join('\n'),parts.some(p=>p.added||p.removed)?'Differences found. This compares text, not meaning.':'No differences found.',{diff:parts});
+  const stats={'Added passages':parts.filter(p=>p.added).length,'Removed passages':parts.filter(p=>p.removed).length,'Unchanged passages':parts.filter(p=>!p.added&&!p.removed).length};
+  return result(parts.map(p=>`${p.added?'+ Added: ':p.removed?'- Removed: ':'  Unchanged: '}${p.value}`).join('\n'),parts.some(p=>p.added||p.removed)?'Differences found. This compares text, not meaning.':'No differences found.',{diff:parts,stats});
  }
  throw Error('Unknown text tool.');
 }

@@ -72,6 +72,17 @@ function flattenNode(node,flatten,prefix=undefined,out=new Map()){
  }return out;
 }
 function selected(value,total){if(!String(value||'').trim())return Array.from({length:total},(_,i)=>i);const indices=String(value).split(',').map(x=>integer(x.trim(),'Column position',1,total)-1);if(new Set(indices).size!==indices.length)throw Error('Select each column only once.');return indices;}
+function selectedHeaders(names,headers){
+ if(!Array.isArray(names))throw Error('Select key columns from the current file headers.');
+ const indices=names.map(name=>{
+  if(typeof name!=='string'||name==='')throw Error('Key column names must be nonempty text selected from the current file headers.');
+  const index=headers.indexOf(name);
+  if(index<0)throw Error(`Key column "${name}" was not found in the current file headers.`);
+  return index;
+ });
+ if(new Set(indices).size!==indices.length)throw Error('Select each key column only once.');
+ return indices;
+}
 export function runData(slug,a='',b='',o={},files=[]){
  guard(a,LIMITS.data);guard(b,LIMITS.data);
  if(slug==='json-formatter'){const root=parseJSON(a);const space=integer(o.indent??2,'Indent size',0,8);return result(formatJSON(root,space),'Valid JSON. Number spelling and object member order are preserved.',{filename:'formatted.json'});}
@@ -85,11 +96,11 @@ export function runData(slug,a='',b='',o={},files=[]){
  }
  if(slug==='csv-merge'){
   const sources=files.length?files:[a,b].filter(s=>s!=='');if(sources.length<2)throw Error('Choose at least two CSV files, or paste both CSV inputs.');
-  if(sources.length>10||sources.reduce((n,s)=>n+new TextEncoder().encode(s).length,0)>10485760)throw Error('Merge supports up to 10 files and 10 MiB combined.');
+  if(sources.length>10||sources.reduce((n,s)=>n+new TextEncoder().encode(s).length,0)>10485760)throw Error('Append supports up to 10 files and 10 MiB combined.');
   const tables=sources.map(s=>table(s,{...o,header:true}));const headers=tables[0].headers;
-  tables.forEach((t,i)=>{if(JSON.stringify(t.headers)!==JSON.stringify(headers))throw Error(`File ${i+1} headers do not match the first file in name and order. Reorder or rename the columns first.`);});
-  const rows=tables.flatMap(t=>t.rows);if(rows.length>LIMITS.records)throw Error('Merged output exceeds 50,000 records.');
-  return csvResult(headers,rows,o,`Merged ${tables.length} inputs: ${tables.map((t,i)=>`file ${i+1}: ${t.rows.length} rows`).join('; ')}.`,{header:true});
+  tables.forEach((t,i)=>{if(JSON.stringify(t.headers)!==JSON.stringify(headers))throw Error(`File ${i+1} headers do not match the first file in name and order. Reorder or rename the columns before appending.`);});
+  const rows=tables.flatMap(t=>t.rows);if(rows.length>LIMITS.records)throw Error('Appended output exceeds 50,000 records.');
+  return csvResult(headers,rows,o,`Appended ${tables.length} inputs: ${tables.map((t,i)=>`file ${i+1}: ${t.rows.length} rows`).join('; ')}.`,{header:true});
  }
  const t=table(a,o);let headers=t.headers,rows=t.rows;
  if(slug==='csv-to-json'){
@@ -99,9 +110,22 @@ export function runData(slug,a='',b='',o={},files=[]){
   return result(text,`${rows.length} records converted. ${o.types?`${conversions} exact numeric/boolean/null values typed; leading-zero values remain strings.`:'All values remain strings.'}`,{filename:'converted.json'});
  }
  if(slug==='csv-deduplicate'){
-  const keys=selected(o.columns,headers.length),seen=new Set(),out=[];const ordered=o.keep==='last'?[...rows].reverse():rows;
+  if(o.keyHeaders!==undefined&&!Array.isArray(o.keyHeaders))throw Error('Key columns must be selected from the current file headers.');
+  const named=Array.isArray(o.keyHeaders)?o.keyHeaders:[];
+  let keys,comparison='';
+  if(named.length){
+   if(!t.hasHeader)throw Error('Header names require First record contains headers. Turn it on, or enter one-based column positions for a headerless file.');
+   if(String(o.columns||'').trim())throw Error('Choose either header names or column positions, not both.');
+   keys=selectedHeaders(named,headers);
+   comparison=` Compared on key: ${keys.map(i=>headers[i]).join(', ')}.`;
+  }else{
+   const positional=String(o.columns||'').trim();
+   keys=selected(o.columns,headers.length);
+   if(positional)comparison=` Compared on column position${keys.length===1?'':'s'}: ${keys.map(i=>i+1).join(', ')}.`;
+  }
+  const seen=new Set(),out=[];const ordered=o.keep==='last'?[...rows].reverse():rows;
   for(const row of ordered){const k=JSON.stringify(keys.map(i=>row[i]));if(!seen.has(k)){seen.add(k);out.push(row);}}
-  if(o.keep==='last')out.reverse();return csvResult(headers,out,o,`${rows.length-out.length} duplicate records removed · ${out.length} retained.`);
+  if(o.keep==='last')out.reverse();return csvResult(headers,out,o,`${rows.length-out.length} duplicate records removed · ${out.length} retained.${comparison}`);
  }
  if(slug==='csv-column-editor'){
   const selection=Array.isArray(o.columnConfig)?o.columnConfig.filter(x=>x.keep):selected(o.columns,headers.length).map(i=>({index:i,name:headers[i]}));
